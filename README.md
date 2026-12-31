@@ -20,7 +20,7 @@ OH 卡潜意识探索系统 · 服务端（Spring Boot 2.7 前后端分离）
 | 认证 | 轻量 JWT 拦截器 | `Authorization: Bearer <accessToken>` |
 | AI | DeepSeek（OpenAI 兼容） | 仅服务端调用，8 秒超时后降级 |
 | 接口调试 | Postman | — |
-| 服务端口 | 8080 | 可在 `application.yml` 修改 |
+| 服务端口 | 8090 | 可在 `application.yml` 修改（8080 已被本机 Apache 占用） |
 
 一期不引入 Redis、MinIO/OSS、消息队列；文件存本地 `uploads/`，通过 `WebMvcConfigurer` 映射为 `/files/**`。
 
@@ -55,7 +55,7 @@ java -jar target/oh-card-server-0.0.1-SNAPSHOT.jar
 ### 4. 验证
 
 ```bash
-curl http://localhost:8080/api/health
+curl http://localhost:8090/api/health
 ```
 
 返回 `{"code":0,"message":"success","data":"ok"}` 即为启动成功。
