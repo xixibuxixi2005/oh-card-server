@@ -70,9 +70,17 @@ curl http://localhost:8080/api/health
 | --- | --- |
 | host / port | `127.0.0.1:3306` |
 | 数据库名 | `oh_card` |
-| 用户名 | `root` |
-| 密码 | `123456` |
+| 用户名 | `root`（建议改用专用账号 `oh_card`） |
+| 密码 | 本机自行配置，写在 `application-local.yml` 或环境变量 `MYSQL_PASSWORD` |
 | 字符集 | `utf8mb4` |
+
+> 数据库密码不写入仓库。建议执行下面这段创建专用账号，权限只到 `oh_card` 库：
+
+```sql
+CREATE USER IF NOT EXISTS 'oh_card'@'localhost' IDENTIFIED BY 'OhCard@123';
+GRANT ALL PRIVILEGES ON oh_card.* TO 'oh_card'@'localhost';
+FLUSH PRIVILEGES;
+```
 
 ### 系统登录演示账号
 
