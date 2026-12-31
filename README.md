@@ -101,8 +101,12 @@ curl http://localhost:8080/api/health
 
 ```
 oh-card-server
+├── assets/                  # 种子素材：card 占位图 + seed-data.xlsx
+│   └── card/                # img_001.jpg ~ img_030.jpg（720×1080）
 ├── sql/                     # schema.sql / data.sql 初始化脚本
+├── tools/deepseek/          # DeepSeek 冒烟测试脚本 + Postman 集合
 ├── uploads/                 # 本地文件存储（card 卡面图、audio 语音，不入库）
+```
 ├── src/main/java/com/xxx/ohcard/
 │   ├── config/              # WebMvcConfigurer、拦截器注册、MyBatis-Plus 配置
 │   ├── interceptor/         # JWT 拦截器
@@ -125,3 +129,72 @@ oh-card-server
 - 主分支：`main`
 - 提交信息：`feat: 新增登录接口` / `fix: 修正抽卡重复` / `docs: 更新 README`
 - 不提交：`target/`、`.idea/`、`uploads/` 中的素材、`application-local.yml`、任何 API Key
+
+## 七、最小素材
+
+答辩演示所需的最小素材已放在 `assets/`，可直接转成 `sql/data.sql` 导入。
+
+| 素材 | 位置 | 数量 | 说明 |
+| --- | --- | --- | --- |
+| 图卡占位图 | `assets/card/img_001.jpg` ~ `img_030.jpg` | 30 张 | 统一 720×1080（2:3），JPG，命名 `img_序号.jpg` |
+| 字卡 | `assets/seed-data.xlsx` → Sheet「字卡」 | 45 条 | 字段：编号 / 词条 / 标签（情绪、人物、关系、隐喻等） |
+| 议题 | `assets/seed-data.xlsx` → Sheet「议题」 | 5 个 | 自我认知、情绪压力、人际关系、学业职业、自定义 |
+| 静态引导问题 | `assets/seed-data.xlsx` → Sheet「引导问题」 | 19 个 | 每个议题 3~5 个，用于 TOPIC 阶段引导 |
+| 敏感词 | Sheet「敏感词」 | 20 条 | 分 TIP（仅标注）/ MID（温和提示）两级 |
+| 危机词 | Sheet「危机词」 | 20 条 | 全部 HIGH，命中即阻断分享 + 跳转求助资源页 |
+
+图卡后续替换正式卡面时，保持同名同尺寸即可，客户端与数据库无需改动。危机词仅用于风控命中测试，不参与任何内容生成。
+
+## 八、DeepSeek 接入与联调
+
+### 1. 申请与充值
+
+1. 打开 <https://platform.deepseek.com> 注册并登录。
+2. 进入「充值」页面，充值少量额度（如 10 元）即可跑通演示。
+3. 进入「API keys」→ 创建 API key，复制 `sk-` 开头的字符串（**只显示一次**）。
+4. 写入本机环境变量，不要写进仓库：
+
+```powershell
+# PowerShell（当前会话有效）
+$env:DEEPSEEK_API_KEY = "sk-你的Key"
+```
+
+```bash
+# Git Bash
+export DEEPSEEK_API_KEY=sk-你的Key
+```
+
+### 2. 用脚本验证（等价于 Postman 的一次调用）
+
+```bash
+python tools/deepseek/smoke_test.py
+```
+
+脚本固定 8 秒超时，正是技术栈约定的降级阈值；判定通过的条件：
+
+- HTTP 200
+- `choices[0].message.content` 能被 `json.loads` 解析
+- 解析结果是数组，长度 1~3，元素均为非空字符串
+
+通过时输出：
+
+```
+[PASS] 返回 JSON 数组，共 3 个问题：
+  1. ...
+  2. ...
+  3. ...
+```
+
+### 3. 用 Postman 验证
+
+1. Postman → Import → 选择 `tools/deepseek/oh-card-deepseek.postman_collection.json`。
+2. 打开 Collection 变量，把 `api_key` 改成你的 Key（`base_url` 保持 `https://api.deepseek.com`，`model` 保持 `deepseek-chat`）。
+3. Send，Tests 面板应全部通过：HTTP 200、耗时 < 8000ms、content 是合法 JSON、是数组、长度 1~3、元素非空字符串。
+
+### 4. Prompt 约定
+
+系统提示固定为「温和提问者」：只输出 1~3 个开放式问题，严格 JSON 字符串数组，不给结论、不诊断、不预测、不加 Markdown。服务端只传议题、卡牌标签与用户文本摘要，不传用户名与手机号。
+
+### 5. 降级策略
+
+任何异常（超时 > 8s、HTTP 非 200、content 非 JSON 数组、命中敏感词）都返回静态模板问题，接口本身仍返回 `code = 0`，保证探索流程不被阻塞；`t_ai_dialog` 记录 prompt 摘要、返回内容、是否降级、耗时与风控标记。
