@@ -30,11 +30,11 @@ OH 卡潜意识探索系统 · 服务端（Spring Boot 2.7 前后端分离）
 
 ```bash
 # 创建数据库（utf8mb4）
-mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS oh_card DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS ohcard_explore DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 # 导入表结构与初始数据（脚本随代码提交在 sql/ 目录）
-mysql -u root -p oh_card < sql/schema.sql
-mysql -u root -p oh_card < sql/data.sql
+mysql -u root -p ohcard_explore < sql/schema.sql
+mysql -u root -p ohcard_explore < sql/data.sql
 ```
 
 ### 2. 修改配置
@@ -69,16 +69,16 @@ curl http://localhost:8080/api/health
 | 项 | 值 |
 | --- | --- |
 | host / port | `127.0.0.1:3306` |
-| 数据库名 | `oh_card` |
-| 用户名 | `root`（建议改用专用账号 `oh_card`） |
+| 数据库名 | `ohcard_explore` |
+| 用户名 | `root`（建议改用专用账号 `ohcard`） |
 | 密码 | 本机自行配置，写在 `application-local.yml` 或环境变量 `MYSQL_PASSWORD` |
-| 字符集 | `utf8mb4` |
+| 字符集 | `utf8mb4` / `utf8mb4_unicode_ci` |
 
-> 数据库密码不写入仓库。建议执行下面这段创建专用账号，权限只到 `oh_card` 库：
+> 数据库密码不写入仓库。建议执行下面这段创建专用账号，权限只到 `ohcard_explore` 库：
 
 ```sql
-CREATE USER IF NOT EXISTS 'oh_card'@'localhost' IDENTIFIED BY 'OhCard@123';
-GRANT ALL PRIVILEGES ON oh_card.* TO 'oh_card'@'localhost';
+CREATE USER IF NOT EXISTS 'ohcard'@'localhost' IDENTIFIED BY 'OhCard@123';
+GRANT ALL PRIVILEGES ON ohcard_explore.* TO 'ohcard'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
